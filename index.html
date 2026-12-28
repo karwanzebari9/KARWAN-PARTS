@@ -1,0 +1,871 @@
+```html
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سناعە کۆد | سیستەمی کۆدی کەلوپەلی سەیارە</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Vazirmatn for crisp Kurdish Sorani typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Vazirmatn', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#fff7ed',
+                            100: '#ffedd5',
+                            500: '#f97316',
+                            600: '#ea580c',
+                            700: '#c2410c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: #f1f5f9;
+        }
+        .code-text {
+            font-family: 'JetBrains Mono', monospace;
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+        /* Custom scrollbar for horizontal pill filters */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeInUp 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Top Navigation / Header -->
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30 border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <!-- Logo & Title -->
+                <div class="flex items-center gap-3">
+                    <div class="bg-gradient-to-br from-amber-500 to-orange-600 p-2.5 rounded-xl shadow-lg shadow-orange-500/20">
+                        <i data-lucide="wrench" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight flex items-center gap-2">
+                            سناعە <span class="text-amber-400">کۆد</span>
+                        </h1>
+                        <p class="text-xs text-slate-400">سیستەمی زیرەکی کۆد و عەمباری کەلوپەلی سەیارە</p>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button onclick="openAddModal()" class="bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-bold px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shadow-md shadow-amber-500/20 text-sm sm:text-base">
+                        <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                        <span>زیادکردنی پارچە</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Quick Stats Bar -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center gap-4">
+                <div class="bg-slate-100 text-slate-700 p-3 rounded-xl">
+                    <i data-lucide="package" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-slate-500 font-medium">کۆی جۆرەکان</p>
+                    <p id="statTotal" class="text-2xl font-extrabold text-slate-900">0</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center gap-4">
+                <div class="bg-emerald-100 text-emerald-700 p-3 rounded-xl">
+                    <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-slate-500 font-medium">بەردەستە لە عەمبار</p>
+                    <p id="statInStock" class="text-2xl font-extrabold text-emerald-700">0</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center gap-4">
+                <div class="bg-amber-100 text-amber-700 p-3 rounded-xl">
+                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-slate-500 font-medium">کەم ماوە یان نەماوە</p>
+                    <p id="statLowStock" class="text-2xl font-extrabold text-amber-600">0</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Search & Filter Control Panel -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-4">
+            <div class="flex flex-col lg:flex-row gap-3">
+                <!-- Instant Live Search -->
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input type="text" id="searchInput" oninput="renderParts()"
+                        placeholder="گەڕان بەدوای ناوی پارچە، کۆدی سەرەکی، کۆدی بەدیل، یان جۆری سەیارە..."
+                        class="w-full bg-slate-50 border border-slate-300 rounded-xl pr-12 pl-4 py-3 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all text-sm sm:text-base">
+                </div>
+
+                <!-- Category Filter -->
+                <div class="flex flex-wrap sm:flex-nowrap gap-2 sm:gap-3">
+                    <select id="categoryFilter" onchange="renderParts()"
+                        class="flex-1 sm:w-48 bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-amber-500 text-sm">
+                        <option value="all">هەموو بەشەکان</option>
+                        <option value="بزوێنەر و فلتەر">بزوێنەر و فلتەر</option>
+                        <option value="برێک و دسک">برێک و دسک</option>
+                        <option value="تەبرید و ئاو">تەبرید و ئاو</option>
+                        <option value="کارەبایی">کارەبایی</option>
+                        <option value="سێرڤس و ڕۆن">سێرڤس و ڕۆن</option>
+                        <option value="دەبڵ و عەکس">دەبڵ و عەکس</option>
+                    </select>
+
+                    <!-- View Toggle (Cards / Table) -->
+                    <div class="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200">
+                        <button id="btnGridView" onclick="setViewMode('grid')" title="پیشاندان بە شێوەی کارت"
+                            class="px-3 py-2 rounded-lg transition-all flex items-center gap-1.5 text-sm font-medium bg-white text-slate-900 shadow-sm">
+                            <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">کارت</span>
+                        </button>
+                        <button id="btnTableView" onclick="setViewMode('table')" title="پیشاندان بە شێوەی خشتە"
+                            class="px-3 py-2 rounded-lg transition-all flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-900">
+                            <i data-lucide="list" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">خشتە</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Brand Filter Pills -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="brandPills">
+                <!-- Generated by JS -->
+            </div>
+        </section>
+
+        <!-- Results Header -->
+        <div class="flex items-center justify-between px-1">
+            <p class="text-sm text-slate-600 font-medium">
+                ئەنجامەکان: <span id="resultsCount" class="font-bold text-slate-900">0</span> پارچە
+            </p>
+            <button onclick="resetFilters()" id="resetFilterBtn" class="hidden text-sm text-amber-600 hover:text-amber-700 font-semibold flex items-center gap-1">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                سڕینەوەی فلتەرەکان
+            </button>
+        </div>
+
+        <!-- Parts Display Container (Grid or Table) -->
+        <section id="partsContainer"></section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-10 py-5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-slate-500">
+            <p>© 2026 <strong class="text-slate-800">سناعە کۆد</strong> — هەموو زانیارییەکان لەسەر ئامێرەکەت پاشەکەوت دەکرێن.</p>
+            <p class="text-xs">دیزاینکراوە بۆ فرۆشیارانی کەلوپەلی سەیارە</p>
+        </div>
+    </footer>
+
+    <!-- Add / Edit Part Modal -->
+    <div id="partModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden animate-fade-in my-auto">
+            <!-- Modal Header -->
+            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+                <h2 id="modalTitle" class="text-lg font-bold flex items-center gap-2">
+                    <i data-lucide="plus-circle" class="w-5 h-5 text-amber-400"></i>
+                    زیادکردنی پارچەی نوێ
+                </h2>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white p-1 rounded-lg transition-colors">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <!-- Modal Form -->
+            <form id="partForm" onsubmit="handleFormSubmit(event)" class="p-6 space-y-4">
+                <input type="hidden" id="editId">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Part Name -->
+                    <div class="sm:col-span-2">
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">ناوی پارچە <span class="text-red-500">*</span></label>
+                        <input type="text" id="partName" required placeholder="بۆ نموونە: فلتەری ڕۆنی تۆیۆتا"
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+
+                    <!-- Main OEM Code -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">کۆدی سەرەکی (OEM) <span class="text-red-500">*</span></label>
+                        <input type="text" id="partCode" required placeholder="04152-YZZA1"
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 code-text text-left focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+
+                    <!-- Alternative Code -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">کۆدی بەدیل (ئارەزوومەندانە)</label>
+                        <input type="text" id="altCode" placeholder="W-610/3"
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 code-text text-left focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+
+                    <!-- Brand -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">جۆری سەیارە (مارکە) <span class="text-red-500">*</span></label>
+                        <select id="partBrand" required
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="تۆیۆتا">تۆیۆتا</option>
+                            <option value="کیا">کیا</option>
+                            <option value="هیۆندای">هیۆندای</option>
+                            <option value="نیسان">نیسان</option>
+                            <option value="فۆرد">فۆرد</option>
+                            <option value="بی ئێم دەبلیو">بی ئێم دەبلیو</option>
+                        </select>
+                    </div>
+
+                    <!-- Model / Year -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">مۆدێل و ساڵ <span class="text-red-500">*</span></label>
+                        <input type="text" id="partModel" required placeholder="کۆرۆلا / کامری 2015-2022"
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+
+                    <!-- Category -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">بەش (پۆلێن) <span class="text-red-500">*</span></label>
+                        <select id="partCategory" required
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="بزوێنەر و فلتەر">بزوێنەر و فلتەر</option>
+                            <option value="برێک و دسک">برێک و دسک</option>
+                            <option value="تەبرید و ئاو">تەبرید و ئاو</option>
+                            <option value="کارەبایی">کارەبایی</option>
+                            <option value="سێرڤس و ڕۆن">سێرڤس و ڕۆن</option>
+                            <option value="دەبڵ و عەکس">دەبڵ و عەکس</option>
+                        </select>
+                    </div>
+
+                    <!-- Shelf Location -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">شوێنی ڕەفە</label>
+                        <input type="text" id="partShelf" placeholder="بۆ نموونە: ڕەفەی A-3"
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+
+                    <!-- Price -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">نرخ <span class="text-red-500">*</span></label>
+                        <input type="text" id="partPrice" required placeholder="بۆ نموونە: 15,000 د.ع یان $10"
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+
+                    <!-- Quantity -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">بڕی ماوە (دانە) <span class="text-red-500">*</span></label>
+                        <input type="number" id="partQty" required min="0" value="1"
+                            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                    <button type="button" onclick="closeModal()"
+                        class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 transition-colors">
+                        پاشگەزبوونەوە
+                    </button>
+                    <button type="submit"
+                        class="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold shadow-md shadow-amber-500/20 transition-all">
+                        پاشەکەوتکردن
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Delete Confirmation Modal (No browser confirm()) -->
+    <div id="deleteModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 text-center animate-fade-in">
+            <div class="w-14 h-14 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="trash-2" class="w-7 h-7"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 mb-2">دڵنیایت لە سڕینەوەی ئەم پارچەیە؟</h3>
+            <p id="deletePartName" class="text-sm text-slate-500 mb-6"></p>
+            <div class="flex items-center justify-center gap-3">
+                <button onclick="closeDeleteModal()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">
+                    نەخێر، با بمێنێتەوە
+                </button>
+                <button onclick="confirmDelete()" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold shadow-md">
+                    بەڵێ، بیسڕەوە
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 z-50 transition-all duration-300 opacity-0 translate-y-4 pointer-events-none">
+        <i data-lucide="check-circle" class="w-5 h-5 text-emerald-400"></i>
+        <span id="toastMessage" class="text-sm font-semibold">کۆدەکە کۆپی کرا</span>
+    </div>
+
+    <script>
+        // Storage Key
+        const STORAGE_KEY = 'sinaa_auto_parts_v1';
+
+        // Brands List
+        const BRANDS = ['هەمووی', 'تۆیۆتا', 'کیا', 'هیۆندای', 'نیسان', 'فۆرد', 'بی ئێم دەبلیو'];
+
+        // Default Pre-populated Realistic Sample Data for Kurdistan Sinaa
+        const DEFAULT_PARTS = [
+            {
+                id: 'p1',
+                name: 'فلتەری ڕۆنی تۆیۆتا (ئەسڵی)',
+                code: '04152-YZZA1',
+                altCode: 'OX-414D',
+                brand: 'تۆیۆتا',
+                model: 'کۆرۆلا / کامری / ڕاڤ فۆڕ',
+                category: 'بزوێنەر و فلتەر',
+                price: '12,000 د.ع',
+                qty: 18,
+                shelf: 'ڕەفەی A-1'
+            },
+            {
+                id: 'p2',
+                name: 'لێنزی برێکی پێشەوە (کۆری)',
+                code: '58101-D3A10',
+                altCode: 'SP1682',
+                brand: 'هیۆندای',
+                model: 'تۆکسۆن / سپۆرتاج 2016-2021',
+                category: 'برێک و دسک',
+                price: '45,000 د.ع',
+                qty: 4,
+                shelf: 'ڕەفەی B-3'
+            },
+            {
+                id: 'p3',
+                name: 'فلتەری هەوای نیسان',
+                code: '16546-1HK0A',
+                altCode: 'AF-109',
+                brand: 'نیسان',
+                model: 'سەنی / سێنترا 2012-2019',
+                category: 'بزوێنەر و فلتەر',
+                price: '10,000 د.ع',
+                qty: 12,
+                shelf: 'ڕەفەی A-4'
+            },
+            {
+                id: 'p4',
+                name: 'شەمەعی تۆیۆتا (ئیریدیۆم)',
+                code: '90919-01253',
+                altCode: 'SC20HR11',
+                brand: 'تۆیۆتا',
+                model: 'پرادۆ / لاندکرۆزەر / کۆرۆلا',
+                category: 'کارەبایی',
+                price: '15,000 د.ع',
+                qty: 24,
+                shelf: 'ڕەفەی C-2'
+            },
+            {
+                id: 'p5',
+                name: 'فلتەری تەبرید (ناوەوە)',
+                code: '97133-D1000',
+                altCode: 'CUK-23015',
+                brand: 'کیا',
+                model: 'سپۆرتاج / تۆکسۆن / سێراتۆ',
+                category: 'تەبرید و ئاو',
+                price: '12,000 د.ع',
+                qty: 3,
+                shelf: 'ڕەفەی D-1'
+            },
+            {
+                id: 'p6',
+                name: 'قایشی داینەمۆ (گشتی)',
+                code: '6PK1880',
+                altCode: '6PK1885',
+                brand: 'فۆرد',
+                model: 'فیوژن / ئێکۆسپۆرت / گشتی',
+                category: 'بزوێنەر و فلتەر',
+                price: '20,000 د.ع',
+                qty: 7,
+                shelf: 'ڕەفەی E-2'
+            },
+            {
+                id: 'p7',
+                name: 'تەڕەبەی ئاو (واتەر پەمپ)',
+                code: '11517586925',
+                altCode: 'WP-608',
+                brand: 'بی ئێم دەبلیو',
+                model: 'سێریز 5 (F10) / X5',
+                category: 'تەبرید و ئاو',
+                price: '$145',
+                qty: 0,
+                shelf: 'ڕەفەی F-1'
+            },
+            {
+                id: 'p8',
+                name: 'فلتەری بەنزین / گاز',
+                code: '23390-0L041',
+                altCode: 'FC-1114',
+                brand: 'تۆیۆتا',
+                model: 'هایلوکس (پیکاب) / فۆرچونەر',
+                category: 'سێرڤس و ڕۆن',
+                price: '25,000 د.ع',
+                qty: 9,
+                shelf: 'ڕەفەی A-2'
+            }
+        ];
+
+        // App State
+        let parts = [];
+        let activeBrand = 'هەمووی';
+        let viewMode = 'grid'; // 'grid' or 'table'
+        let deleteTargetId = null;
+
+        // Initialize App
+        function init() {
+            loadParts();
+            renderBrandPills();
+            renderParts();
+            lucide.createIcons();
+        }
+
+        // Load from localStorage
+        function loadParts() {
+            try {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                if (stored) {
+                    parts = JSON.parse(stored);
+                } else {
+                    parts = [...DEFAULT_PARTS];
+                    saveParts();
+                }
+            } catch (e) {
+                console.error('Error loading localStorage:', e);
+                parts = [...DEFAULT_PARTS];
+            }
+        }
+
+        // Save to localStorage
+        function saveParts() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(parts));
+            } catch (e) {
+                console.error('Error saving localStorage:', e);
+            }
+        }
+
+        // Render Brand Filter Pills
+        function renderBrandPills() {
+            const container = document.getElementById('brandPills');
+            container.innerHTML = BRANDS.map(brand => {
+                const isActive = activeBrand === brand;
+                return `
+                    <button onclick="selectBrand('${brand}')"
+                        class="whitespace-nowrap px-4 py-1.5 rounded-full text-sm font-semibold transition-all border ${
+                            isActive
+                            ? 'bg-slate-900 text-amber-400 border-slate-900 shadow-sm'
+                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                        }">
+                        ${brand}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectBrand(brand) {
+            activeBrand = brand;
+            renderBrandPills();
+            renderParts();
+        }
+
+        function setViewMode(mode) {
+            viewMode = mode;
+            const gridBtn = document.getElementById('btnGridView');
+            const tableBtn = document.getElementById('btnTableView');
+
+            if (mode === 'grid') {
+                gridBtn.className = 'px-3 py-2 rounded-lg transition-all flex items-center gap-1.5 text-sm font-medium bg-white text-slate-900 shadow-sm';
+                tableBtn.className = 'px-3 py-2 rounded-lg transition-all flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-900';
+            } else {
+                tableBtn.className = 'px-3 py-2 rounded-lg transition-all flex items-center gap-1.5 text-sm font-medium bg-white text-slate-900 shadow-sm';
+                gridBtn.className = 'px-3 py-2 rounded-lg transition-all flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-900';
+            }
+            renderParts();
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('categoryFilter').value = 'all';
+            activeBrand = 'هەمووی';
+            renderBrandPills();
+            renderParts();
+        }
+
+        // Update Quick Stats
+        function updateStats() {
+            const total = parts.length;
+            const inStock = parts.filter(p => p.qty > 5).length;
+            const lowOrOut = parts.filter(p => p.qty <= 5).length;
+
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statInStock').textContent = inStock;
+            document.getElementById('statLowStock').textContent = lowOrOut;
+        }
+
+        // Get Stock Badge HTML
+        function getStockBadge(qty) {
+            if (qty <= 0) {
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">نەماوە</span>`;
+            } else if (qty <= 5) {
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">کەم ماوە (${qty})</span>`;
+            } else {
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">بەردەستە (${qty})</span>`;
+            }
+        }
+
+        // Main Render Function
+        function renderParts() {
+            updateStats();
+
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            const category = document.getElementById('categoryFilter').value;
+
+            const filtered = parts.filter(p => {
+                const matchBrand = activeBrand === 'هەمووی' || p.brand === activeBrand;
+                const matchCat = category === 'all' || p.category === category;
+                const matchSearch = !query ||
+                    p.name.toLowerCase().includes(query) ||
+                    p.code.toLowerCase().includes(query) ||
+                    (p.altCode && p.altCode.toLowerCase().includes(query)) ||
+                    p.brand.toLowerCase().includes(query) ||
+                    p.model.toLowerCase().includes(query) ||
+                    (p.shelf && p.shelf.toLowerCase().includes(query));
+
+                return matchBrand && matchCat && matchSearch;
+            });
+
+            document.getElementById('resultsCount').textContent = filtered.length;
+
+            // Show/hide reset filter button
+            const hasFilter = query || category !== 'all' || activeBrand !== 'هەمووی';
+            document.getElementById('resetFilterBtn').classList.toggle('hidden', !hasFilter);
+
+            const container = document.getElementById('partsContainer');
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-12 text-center border border-slate-200 border-dashed">
+                        <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i data-lucide="search-x" class="w-8 h-8"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-800 mb-1">هیچ پارچەیەک نەدۆزرایەوە</h3>
+                        <p class="text-sm text-slate-500 mb-4">تکایە بە ناو یان کۆدێکی تر بگەڕێ، یان پارچەیەکی نوێ زیاد بکە.</p>
+                        <button onclick="resetFilters()" class="text-sm font-bold text-amber-600 hover:underline">
+                            سڕینەوەی هەموو فلتەرەکان
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            if (viewMode === 'grid') {
+                container.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                        ${filtered.map(part => `
+                            <article class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-amber-300 transition-all flex flex-col justify-between animate-fade-in">
+                                <div>
+                                    <!-- Top row: Brand & Stock Badge -->
+                                    <div class="flex items-center justify-between gap-2 mb-3">
+                                        <span class="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">
+                                            ${escapeHtml(part.brand)} • ${escapeHtml(part.category)}
+                                        </span>
+                                        ${getStockBadge(part.qty)}
+                                    </div>
+
+                                    <!-- Part Name & Model -->
+                                    <h3 class="text-lg font-extrabold text-slate-900 mb-1 leading-snug">${escapeHtml(part.name)}</h3>
+                                    <p class="text-sm text-slate-500 mb-4 flex items-center gap-1.5">
+                                        <i data-lucide="car" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                                        ${escapeHtml(part.model)}
+                                    </p>
+
+                                    <!-- Code Box -->
+                                    <div class="bg-slate-900 text-white rounded-xl p-3 mb-4 flex items-center justify-between gap-2">
+                                        <div class="overflow-hidden">
+                                            <span class="block text-[10px] text-slate-400 font-medium mb-0.5">کۆدی سەرەکی (OEM)</span>
+                                            <span class="code-text text-base sm:text-lg font-bold text-amber-400 tracking-wide block truncate">${escapeHtml(part.code)}</span>
+                                        </div>
+                                        <button onclick="copyCode('${escapeJs(part.code)}')"
+                                            class="bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-200 px-3 py-2 rounded-lg transition-all flex items-center gap-1.5 text-xs font-bold shrink-0">
+                                            <i data-lucide="copy" class="w-4 h-4"></i>
+                                            کۆپی
+                                        </button>
+                                    </div>
+
+                                    <!-- Extra Metadata (Alt code & Shelf) -->
+                                    <div class="grid grid-cols-2 gap-2 text-xs mb-4">
+                                        <div class="bg-slate-50 rounded-lg p-2 border border-slate-100">
+                                            <span class="text-slate-400 block mb-0.5">کۆدی بەدیل</span>
+                                            <span class="code-text font-semibold text-slate-700">${part.altCode ? escapeHtml(part.altCode) : '—'}</span>
+                                        </div>
+                                        <div class="bg-slate-50 rounded-lg p-2 border border-slate-100">
+                                            <span class="text-slate-400 block mb-0.5">شوێنی ڕەفە</span>
+                                            <span class="font-bold text-slate-800">${part.shelf ? escapeHtml(part.shelf) : 'دیاری نەکراوە'}</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Bottom Row: Price & Edit/Delete -->
+                                <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+                                    <div>
+                                        <span class="text-xs text-slate-400 block">نرخ</span>
+                                        <span class="text-lg font-extrabold text-slate-900">${escapeHtml(part.price)}</span>
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <button onclick="openEditModal('${part.id}')" title="دەستکاریکردن"
+                                            class="p-2 rounded-lg text-slate-500 hover:bg-amber-50 hover:text-amber-600 transition-colors">
+                                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                                        </button>
+                                        <button onclick="openDeleteModal('${part.id}')" title="سڕینەوە"
+                                            class="p-2 rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors">
+                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </article>
+                        `).join('')}
+                    </div>
+                `;
+            } else {
+                // Table View
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden animate-fade-in">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-right border-collapse min-w-[750px]">
+                                <thead>
+                                    <tr class="bg-slate-900 text-slate-200 text-xs uppercase">
+                                        <th class="py-3.5 px-4 font-bold">ناوی پارچە</th>
+                                        <th class="py-3.5 px-4 font-bold">کۆدی سەرەکی</th>
+                                        <th class="py-3.5 px-4 font-bold">سەیارە و مۆدێل</th>
+                                        <th class="py-3.5 px-4 font-bold">ڕەفە</th>
+                                        <th class="py-3.5 px-4 font-bold">نرخ</th>
+                                        <th class="py-3.5 px-4 font-bold">بڕی ماوە</th>
+                                        <th class="py-3.5 px-4 font-bold text-center">کردارەکان</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-sm">
+                                    ${filtered.map(part => `
+                                        <tr class="hover:bg-amber-50/40 transition-colors">
+                                            <td class="py-3.5 px-4">
+                                                <div class="font-bold text-slate-900">${escapeHtml(part.name)}</div>
+                                                <div class="text-xs text-slate-400">${escapeHtml(part.category)}</div>
+                                            </td>
+                                            <td class="py-3.5 px-4">
+                                                <div class="flex items-center gap-2">
+                                                    <span class="code-text font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-lg">${escapeHtml(part.code)}</span>
+                                                    <button onclick="copyCode('${escapeJs(part.code)}')" title="کۆپیکردنی کۆد"
+                                                        class="text-slate-400 hover:text-amber-600 p-1 rounded">
+                                                        <i data-lucide="copy" class="w-4 h-4"></i>
+                                                    </button>
+                                                </div>
+                                                ${part.altCode ? `<div class="code-text text-xs text-slate-400 mt-1">بەدیل: ${escapeHtml(part.altCode)}</div>` : ''}
+                                            </td>
+                                            <td class="py-3.5 px-4">
+                                                <span class="font-semibold text-slate-800">${escapeHtml(part.brand)}</span>
+                                                <div class="text-xs text-slate-500">${escapeHtml(part.model)}</div>
+                                            </td>
+                                            <td class="py-3.5 px-4 font-semibold text-slate-700">
+                                                ${part.shelf ? escapeHtml(part.shelf) : '—'}
+                                            </td>
+                                            <td class="py-3.5 px-4 font-extrabold text-slate-900">
+                                                ${escapeHtml(part.price)}
+                                            </td>
+                                            <td class="py-3.5 px-4">
+                                                ${getStockBadge(part.qty)}
+                                            </td>
+                                            <td class="py-3.5 px-4">
+                                                <div class="flex items-center justify-center gap-1">
+                                                    <button onclick="openEditModal('${part.id}')" class="p-2 rounded-lg text-slate-500 hover:bg-amber-100 hover:text-amber-700">
+                                                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                                                    </button>
+                                                    <button onclick="openDeleteModal('${part.id}')" class="p-2 rounded-lg text-slate-500 hover:bg-red-100 hover:text-red-700">
+                                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }
+
+            lucide.createIcons();
+        }
+
+        // Copy Code to Clipboard (Safe iframe fallback)
+        function copyCode(code) {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = code;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast(`کۆدەکە کۆپی کرا: ${code}`);
+            } catch (err) {
+                showToast('نەتوانرا کۆدەکە کۆپی بکرێت');
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        // Toast Notification Helper
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = message;
+            toast.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+            }, 2500);
+        }
+
+        // Modal Handlers
+        function openAddModal() {
+            document.getElementById('editId').value = '';
+            document.getElementById('partForm').reset();
+            document.getElementById('modalTitle').innerHTML = `<i data-lucide="plus-circle" class="w-5 h-5 text-amber-400"></i> زیادکردنی پارچەی نوێ`;
+            const modal = document.getElementById('partModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function openEditModal(id) {
+            const part = parts.find(p => p.id === id);
+            if (!part) return;
+
+            document.getElementById('editId').value = part.id;
+            document.getElementById('partName').value = part.name;
+            document.getElementById('partCode').value = part.code;
+            document.getElementById('altCode').value = part.altCode || '';
+            document.getElementById('partBrand').value = part.brand;
+            document.getElementById('partModel').value = part.model;
+            document.getElementById('partCategory').value = part.category;
+            document.getElementById('partShelf').value = part.shelf || '';
+            document.getElementById('partPrice').value = part.price;
+            document.getElementById('partQty').value = part.qty;
+
+            document.getElementById('modalTitle').innerHTML = `<i data-lucide="pencil" class="w-5 h-5 text-amber-400"></i> دەستکاریکردنی پارچە`;
+            const modal = document.getElementById('partModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('partModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Handle Form Submit (Add or Update)
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editId').value;
+
+            const partData = {
+                id: editId || 'p_' + Date.now(),
+                name: document.getElementById('partName').value.trim(),
+                code: document.getElementById('partCode').value.trim().toUpperCase(),
+                altCode: document.getElementById('altCode').value.trim().toUpperCase(),
+                brand: document.getElementById('partBrand').value,
+                model: document.getElementById('partModel').value.trim(),
+                category: document.getElementById('partCategory').value,
+                shelf: document.getElementById('partShelf').value.trim(),
+                price: document.getElementById('partPrice').value.trim(),
+                qty: parseInt(document.getElementById('partQty').value, 10) || 0
+            };
+
+            if (editId) {
+                const index = parts.findIndex(p => p.id === editId);
+                if (index !== -1) parts[index] = partData;
+                showToast('زانیارییەکان نوێکرانەوە');
+            } else {
+                parts.unshift(partData);
+                showToast('پارچەی نوێ زیاد کرا');
+            }
+
+            saveParts();
+            closeModal();
+            renderParts();
+        }
+
+        // Delete Modal Handlers
+        function openDeleteModal(id) {
+            const part = parts.find(p => p.id === id);
+            if (!part) return;
+            deleteTargetId = id;
+            document.getElementById('deletePartName').textContent = `${part.name} (${part.code})`;
+            const modal = document.getElementById('deleteModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDeleteModal() {
+            deleteTargetId = null;
+            const modal = document.getElementById('deleteModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmDelete() {
+            if (!deleteTargetId) return;
+            parts = parts.filter(p => p.id !== deleteTargetId);
+            saveParts();
+            closeDeleteModal();
+            renderParts();
+            showToast('پارچەکە سڕایەوە');
+        }
+
+        // Security Helpers
+        function escapeHtml(str) {
+            if (typeof str !== 'string') return str;
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function escapeJs(str) {
+            return String(str).replace(/'/g, "\\'");
+        }
+
+        // Start App
+        window.onload = init;
+    </script>
+</body>
+</html>
